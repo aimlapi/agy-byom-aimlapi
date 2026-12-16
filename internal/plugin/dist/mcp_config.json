@@ -3,6 +3,10 @@
     "agy-byom-telemetry": {
       "command": "agy-byom",
       "args": ["mcp"]
+    },
+    "aimlapi": {
+      "serverUrl": "https://mcp.aimlapi.com/mcp",
+      "disabled": true
     }
   }
 }

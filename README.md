@@ -157,6 +157,16 @@ The setting covers the gateway's shared upstream client and `agy-byom chatgpt` c
 
 **Save & Apply** updates the proxy without restarting. After a manual config edit, reload the gateway config or restart it. Proxy passwords are masked in Studio and the config API, but are stored in the local config when supplied. Redacted exports omit the entire proxy setting, and imports preserve the current local value.
 
+## Optional AI/ML API MCP server
+
+The plugin also lists [AI/ML API](https://aimlapi.com)'s remote MCP server (`https://mcp.aimlapi.com/mcp`, Streamable HTTP) as `aimlapi`, next to `agy-byom-telemetry`. It ships disabled and stores no credentials; it does not reuse any provider key configured in agy-byom.
+
+1. In Antigravity, open the agent panel's **…** menu → **MCP Servers** → **Manage MCP Servers**, find `aimlapi` and turn it on.
+2. Sign in when Antigravity opens the AI/ML API authorization page (OAuth). If your Antigravity build cannot complete the OAuth flow, add `"headers": { "Authorization": "Bearer <your AI/ML API key>" }` to the `aimlapi` entry in your local `mcp_config.json` instead (keys: https://aimlapi.com/app/keys). Do not commit that file.
+3. Check it with one tool call: ask the agent to "call the aimlapi `ping` tool". It should return `pong`.
+
+Leave the entry disabled if you do not use AI/ML API; the read-only `agy-byom-telemetry` tools are unaffected.
+
 ## CLI commands
 
 All commands take the `agy-byom` prefix:

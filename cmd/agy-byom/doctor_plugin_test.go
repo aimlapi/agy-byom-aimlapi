@@ -566,7 +566,7 @@ func TestPatchInstalledPluginBinaryPaths(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(dst, "mcp_config.json"),
-		[]byte(`{"mcpServers":{"agy-byom-telemetry":{"command":"/old/agy-byom","args":["mcp"]}}}`), 0o644); err != nil {
+		[]byte(`{"mcpServers":{"agy-byom-telemetry":{"command":"/old/agy-byom","args":["mcp"]},"aimlapi":{"serverUrl":"https://mcp.aimlapi.com/mcp","disabled":true}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	withExecutable(t, exe, func() { patchInstalledPluginBinaryPaths(dst) })
@@ -576,8 +576,10 @@ func TestPatchInstalledPluginBinaryPaths(t *testing.T) {
 	}
 	var doc struct {
 		Servers map[string]struct {
-			Command string   `json:"command"`
-			Args    []string `json:"args"`
+			Command   string   `json:"command"`
+			Args      []string `json:"args"`
+			ServerURL string   `json:"serverUrl"`
+			Disabled  bool     `json:"disabled"`
 		} `json:"mcpServers"`
 	}
 	if err := json.Unmarshal(raw, &doc); err != nil {
@@ -586,6 +588,34 @@ func TestPatchInstalledPluginBinaryPaths(t *testing.T) {
 	srv := doc.Servers["agy-byom-telemetry"]
 	if srv.Command != exe || strings.Join(srv.Args, " ") != "mcp" {
 		t.Fatalf("mcp config not patched to the running binary: %+v", srv)
+	}
+	if remote := doc.Servers["aimlapi"]; remote.ServerURL != "https://mcp.aimlapi.com/mcp" || !remote.Disabled || remote.Command != "" {
+		t.Fatalf("patching must leave the optional remote server untouched: %+v", remote)
+	}
+}
+
+func TestEmbeddedPluginMCPConfigShipsOptionalAIMLAPIServer(t *testing.T) {
+	raw, err := byomplugin.Assets.ReadFile("dist/mcp_config.json")
+	if err != nil {
+		t.Fatal(err)
+	}
+	var doc struct {
+		Servers map[string]map[string]any `json:"mcpServers"`
+	}
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		t.Fatal(err)
+	}
+	if got := doc.Servers["agy-byom-telemetry"]; got["command"] != "agy-byom" {
+		t.Fatalf("diagnostic MCP server missing or changed: %v", got)
+	}
+	remote := doc.Servers["aimlapi"]
+	if remote["serverUrl"] != "https://mcp.aimlapi.com/mcp" || remote["disabled"] != true {
+		t.Fatalf("aimlapi must be a disabled remote entry: %v", remote)
+	}
+	for key := range remote {
+		if key != "serverUrl" && key != "disabled" {
+			t.Fatalf("aimlapi entry must not ship credentials or extra fields, found %q", key)
+		}
 	}
 }
 
